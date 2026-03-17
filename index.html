@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Top-Up App</title>
+</head>
+<body>
+
+<h2>Login</h2>
+<input id="user" placeholder="TeamLeaderID">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<div id="app" style="display:none;">
+  <h2>Top-Up Request</h2>
+
+  <select id="agent"></select>
+  <input id="amount" placeholder="Amount">
+  <select id="bank">
+    <option>IBBL</option>
+    <option>DBBL</option>
+  </select>
+
+  <button onclick="addRow()">Add</button>
+
+  <table border="1" id="table"></table>
+
+  <button onclick="submitData()">Submit</button>
+</div>
+
+<script>
+let currentUser = "";
+let dataRows = [];
+
+const USERS = {
+  "TL-XYZ": "1234",
+  "TL-AHAM": "1234"
+};
+
+/* 🔥 THIS IS WHAT YOU ARE LOOKING FOR */
+const API_URL = "https://script.google.com/macros/s/AKfycbylkiy6VXmwlTNw-ldxGtYTA-GjRKEW4XRVb5-W5JWChz_6yx9xX7xHaarnBGoMDWSpPA/exec";
+
+function login() {
+  const u = document.getElementById("user").value;
+  const p = document.getElementById("pass").value;
+
+  if (USERS[u] === p) {
+    currentUser = u;
+    document.getElementById("app").style.display = "block";
+    loadAgents();
+  } else {
+    alert("Invalid login");
+  }
+}
+
+async function loadAgents() {
+  const res = await fetch(API_URL);
+  const data = await res.json();
+
+  const dropdown = document.getElementById("agent");
+  dropdown.innerHTML = "";
+
+  data.forEach(row => {
+    if (row[0] === currentUser) {
+      const option = document.createElement("option");
+      option.value = row[1];
+      option.text = row[1];
+      dropdown.appendChild(option);
+    }
+  });
+}
+
+function addRow() {
+  const agent = document.getElementById("agent").value;
+  const amount = document.getElementById("amount").value;
+  const bank = document.getElementById("bank").value;
+
+  dataRows.push({agent, amount, bank});
+
+  const table = document.getElementById("table");
+  table.innerHTML += `<tr>
+    <td>${agent}</td>
+    <td>${amount}</td>
+    <td>${bank}</td>
+  </tr>`;
+}
+
+async function submitData() {
+  const payload = dataRows.map(r => ({
+    teamLeader: currentUser,
+    agent: r.agent,
+    amount: r.amount,
+    bank: r.bank
+  }));
+
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+
+  alert("Submitted!");
+}
+</script>
+
+</body>
+</html>
